@@ -52,3 +52,17 @@ def test_build(tmp_path):
         assert (out / "media" / "car-decoration" / f"{n}.jpg").stat().st_size > 0
     assert entry["videos"][0] == {"src": "media/car-decoration/01.mp4", "poster": "media/car-decoration/01.jpg"}
     assert json.loads((out / "gallery.json").read_text(encoding="utf-8")) == manifest
+
+
+def test_folders_with_same_slug_merge(tmp_path):
+    src = tmp_path / "src"
+    for name in ("Car decoration 🚗", "Car decoration _ extra"):
+        (src / name).mkdir(parents=True)
+        make_clip(src / name / "a.mp4")
+    out = tmp_path / "out"
+
+    manifest = build(src, out)
+
+    assert [e["slug"] for e in manifest] == ["car-decoration"]
+    assert len(manifest[0]["videos"]) == 2
+    assert (out / "media" / "car-decoration" / "02.mp4").exists()

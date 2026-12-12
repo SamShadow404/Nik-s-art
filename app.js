@@ -47,20 +47,23 @@
   }
 
   function open(v) {
+    if (typeof dialog.showModal !== "function") { location.href = v.src; return; }
     video.poster = v.poster;
     video.src = v.src;
     dialog.showModal();
+    document.body.style.overflow = "hidden";
     video.play().catch(() => {});
   }
   function close() {
     video.pause();
     video.removeAttribute("src");
     video.load();
+    document.body.style.overflow = "";
     if (dialog.open) dialog.close();
   }
   dialog.querySelector(".close").addEventListener("click", close);
   dialog.addEventListener("click", (e) => { if (e.target === dialog) close(); });
   dialog.addEventListener("close", close);
 
-  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
 })();

@@ -59,8 +59,10 @@ def _process(src: Path, tmp_mp4: Path) -> bool:
         tmp_mp4.unlink(missing_ok=True)
         print(f"  skipped (ffmpeg failed): {src.name}")
         return False
-    if tmp_mp4.stat().st_size > MAX_BYTES:
-        _encode(src, tmp_mp4, 33)
+    if tmp_mp4.stat().st_size > MAX_BYTES and not _encode(src, tmp_mp4, 33):
+        tmp_mp4.unlink(missing_ok=True)
+        print(f"  skipped (re-encode failed): {src.name}")
+        return False
     if not _poster(tmp_mp4, tmp_mp4.with_suffix(".jpg")):
         tmp_mp4.unlink(missing_ok=True)
         print(f"  skipped (no poster): {src.name}")
@@ -77,23 +79,24 @@ def build(src_dir: Path, out_dir: Path) -> list[dict]:
     media = out_dir / "media"
     if media.exists():
         shutil.rmtree(media)
-    groups = {}
-    for folder in sorted(p for p in src_dir.iterdir() if p.is_dir()):
+    groups, labels = {}, {}  # keyed by slug, so folders with the same slug merge
+    for i, folder in enumerate(sorted(p for p in src_dir.iterdir() if p.is_dir()), 1):
         videos = sorted(folder.glob("*.mp4"))
         if videos:
-            groups[folder.name] = videos
+            slug = slugify(folder.name) or f"cat-{i}"
+            groups.setdefault(slug, []).extend(videos)
+            labels.setdefault(slug, label_for(folder.name) or "Decoration")
 
     jobs = []
-    for name, videos in groups.items():
-        target = media / slugify(name)
+    for slug, videos in groups.items():
+        target = media / slug
         target.mkdir(parents=True, exist_ok=True)
         jobs += [(v, target / f"tmp-{i:02d}.mp4") for i, v in enumerate(videos, 1)]
     with ThreadPoolExecutor(max_workers=4) as pool:
         ok = dict(zip([j[1] for j in jobs], pool.map(lambda j: _process(*j), jobs)))
 
     manifest = []
-    for name in groups:
-        slug = slugify(name)
+    for slug in groups:
         target = media / slug
         entries = []
         for tmp in sorted(target.glob("tmp-*.mp4")):
@@ -104,7 +107,7 @@ def build(src_dir: Path, out_dir: Path) -> list[dict]:
             tmp.with_suffix(".jpg").rename(target / f"{n}.jpg")
             entries.append({"src": f"media/{slug}/{n}.mp4", "poster": f"media/{slug}/{n}.jpg"})
         if entries:
-            manifest.append({"slug": slug, "label": label_for(name), "videos": entries})
+            manifest.append({"slug": slug, "label": labels[slug], "videos": entries})
         else:
             shutil.rmtree(target)
     manifest.sort(key=lambda e: _sort_key(e["slug"]))

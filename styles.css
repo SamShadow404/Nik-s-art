@@ -112,8 +112,8 @@ dialog#player {
 dialog#player::backdrop { background: rgba(30, 10, 20, .85); }
 dialog#player video { max-height: 85vh; width: auto; margin: 0 auto; border-radius: 12px; background: #000; }
 dialog#player .close {
-  position: absolute; top: -48px; right: 0; width: 44px; height: 44px; border-radius: 50%;
-  border: 0; background: #fff; color: var(--ink); font-size: 1.2rem; cursor: pointer;
+  position: absolute; top: 8px; right: 8px; z-index: 1; width: 44px; height: 44px; border-radius: 50%;
+  border: 0; background: rgba(255, 255, 255, .92); box-shadow: 0 2px 8px rgba(0, 0, 0, .3); color: var(--ink); font-size: 1.2rem; cursor: pointer;
 }
 
 /* Contact */
