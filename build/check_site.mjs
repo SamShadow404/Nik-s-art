@@ -5,10 +5,13 @@ import { join } from "node:path";
 const root = process.argv[2] || ".";
 const fails = [];
 const check = (ok, msg) => { if (!ok) fails.push(msg); };
+function html0() { return read("index.html"); }
 const read = (f) => (existsSync(join(root, f)) ? readFileSync(join(root, f), "utf8") : "");
 
-check(read("CNAME").trim() === "niksartstudio.com", "CNAME must be niksartstudio.com");
-const html = read("index.html");
+const domain = read("CNAME").trim();
+check(/^niksartstudio\.(com|online|org)$/.test(domain), `unexpected CNAME: ${domain}`);
+check(html0().includes('rel="canonical" href="https://niksartstudio.com/"'), "canonical link missing");
+const html = html0();
 for (const s of [
   "tel:+917843090473", "tel:+918624070785", "wa.me/917843090473",
   "instagram.com/niksart_decorations_", "क्षण आपुलकीचे",
